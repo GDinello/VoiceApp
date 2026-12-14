@@ -85,11 +85,20 @@
     if (FEMALE.test(n)) return 10;
     return 0;
   }
+  // Downloaded high-quality voices: iPhone/Mac mark them in the name or the voice id
+  // (e.g. "com.apple.voice.premium.en-US.Ava"); Edge marks its neural ones "Natural".
+  function quality(v) {
+    const id = (v.name + ' ' + v.voiceURI).toLowerCase();
+    if (/premium/.test(id)) return 8;
+    if (/enhanced|natural|neural/.test(id)) return 6;
+    if (/siri/.test(id)) return 3;
+    if (/compact|eloquence/.test(id)) return -1;
+    return 0;
+  }
   // Prefer female voices, then the nicer-sounding voices that most platforms ship.
   function score(v) {
+    let s = femaleScore(v) + quality(v);
     const n = v.name.toLowerCase();
-    let s = femaleScore(v);
-    if (/natural|neural|premium|enhanced|siri/.test(n)) s += 4;
     if (/google/.test(n)) s += 2;
     if (v.localService) s += 1;
     if (v.default) s += 1;
@@ -110,7 +119,7 @@
     for (const v of list) {
       const o = document.createElement('option');
       o.value = v.voiceURI;
-      o.textContent = `${v.name} · ${v.lang}`;
+      o.textContent = `${quality(v) >= 6 ? '⭐ ' : ''}${v.name} · ${v.lang}`;
       sel.appendChild(o);
     }
     sel.value = list.some((v) => v.voiceURI === state.voiceURI) ? state.voiceURI : '';
