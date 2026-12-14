@@ -42,6 +42,12 @@
         <span data-i18n="enterSpeaks">Enter key speaks</span>
       </label>
       <p id="voiceNote" class="hint"></p>
+      <div class="backup-row">
+        <button id="backupBtn" class="btn ghost" data-i18n="backup">Back up phrases &amp; settings</button>
+        <button id="restoreBtn" class="btn ghost" data-i18n="restore">Restore from backup</button>
+        <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="backupNote" class="hint" aria-live="polite"></p>
       <details class="all-voices">
         <summary data-i18n="allVoices">Every voice this browser offers</summary>
         <p class="hint" data-i18n="allVoicesHint">iPhone Safari only shares some voices with web pages. Downloaded Premium and Enhanced voices are usually not shared.</p>
@@ -72,11 +78,14 @@
       <button id="clear" class="btn ghost"><span aria-hidden="true">✖</span> <span data-i18n="clear">Clear</span></button>
     </div>
 
+    <div class="calls" id="calls" aria-label="Get attention"></div>
+
     <section>
       <div class="section-head">
         <h2 data-i18n="phrases">Quick phrases</h2>
         <button id="editPhrases" class="link" data-i18n="edit">Edit</button>
       </div>
+      <div class="cats" id="cats" role="tablist"></div>
       <div class="phrases" id="phrases"></div>
     </section>
 
@@ -89,12 +98,17 @@
     </section>
   </main>
 
+  <div id="speakingBadge" class="speaking-badge" aria-hidden="true">
+    <span class="spk">🔊</span><span class="waves"><i></i><i></i><i></i></span><span>Speaking</span>
+  </div>
+
   <div id="bigView" class="big-view" hidden>
     <p id="bigText"></p>
     <span class="hint" data-i18n="tapClose">Tap to close</span>
   </div>
 
   <script src="emoji.js"></script>
+  <script src="phrases.js"></script>
   <script src="speech.js"></script>
   <script src="app.js"></script>
 </body>

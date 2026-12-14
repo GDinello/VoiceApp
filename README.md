@@ -14,7 +14,11 @@ Made for talking day to day while recovering from vocal cord surgery.
   and reshapes the text a little (sad trails off with "…", angry ends with "!", ironic swings the pitch up and down clause by clause).
 - Optional **"Emoji set the tone"**: `I hate this traffic 😡` is said in the angry voice even when the tone is Colloquial.
 - **English and German** (switch in ⚙️ settings): voices, emoji phrases, quick phrases and buttons all change language.
-- **Quick phrases** you can add (⭐ Save phrase) and remove (Edit), **Recent** list to repeat things, and **Show big** to display the text full screen for noisy places.
+- **Quick phrases in categories** (Everyday, Needs, Feelings, Home). In Edit she can rename, add or delete categories and phrases, and reorder phrases. ⭐ Save phrase adds the typed text to the open category.
+- **Call buttons**: 🔔 a doorbell chime, plus one-tap "Hey!", "What?", "Yes?" and "Come here".
+- A **🔊 Speaking** badge appears at the top while the phone talks.
+- **Recent** list to repeat things, and **Show big** to display the text full screen for noisy places.
+- **Backup & restore** (⚙️): saves phrases and settings to a file (Files, AirDrop, mail…) and loads them back.
 
 ## Install on the phone
 

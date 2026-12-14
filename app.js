@@ -8,35 +8,25 @@
       language: 'Language', voice: 'Voice', speed: 'Speed', speakEmoji: 'Say emoji out loud',
       autoTone: 'Emoji set the tone (😡 sounds angry)', enterSpeaks: 'Enter key speaks',
       placeholder: 'Type what you want to say…', speak: 'Speak', stop: 'Stop', show: 'Show big',
-      save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', allVoices: 'Every voice this browser offers',
+      save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', addCat: 'New category', newCat: 'New category', catName: 'Category name', deleteCat: 'Delete category',
+      backup: 'Back up phrases & settings', restore: 'Restore from backup', restored: 'Restored ✓', badFile: 'That file is not a VoiceApp backup.', speakingNow: 'Speaking', allVoices: 'Every voice this browser offers',
       allVoicesHint: 'iPhone Safari only shares some voices with web pages. Downloaded Premium and Enhanced voices are usually not shared.',
       recent: 'Recent', clearHistory: 'Clear', tapClose: 'Tap to close', autoVoice: 'Automatic', systemVoice: '📱 Phone default voice (from phone settings)',
       noVoices: 'No voices found for this language. On Android install one in Settings › Text-to-speech; on iPhone in Settings › General › Read & Speak › Voices.',
       noSpeech: 'This browser cannot speak. Try Chrome, Safari or Edge.',
       tones: { colloquial: 'Colloquial', ironic: 'Ironic', sad: 'Sad', loving: 'Loving', angry: 'Angry' },
-      defaults: [
-        'Yes 👍', 'No 👎', 'Thank you 🙏', 'I love you ❤️', 'Give me a moment to type ⏳',
-        'I can\'t speak right now, I had surgery on my vocal cords.', 'Can you help me?',
-        'I\'m fine.', 'I\'m tired 😴', 'I\'m hungry', 'Water, please 💧', 'Not now.',
-        'Could you repeat that?', 'Wait for me.', 'Good morning! ☀️', 'Good night ❤️',
-      ],
     },
     de: {
       language: 'Sprache', voice: 'Stimme', speed: 'Tempo', speakEmoji: 'Emojis vorlesen',
       autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', enterSpeaks: 'Enter-Taste spricht',
       placeholder: 'Schreib, was du sagen willst…', speak: 'Sprechen', stop: 'Stopp', show: 'Groß zeigen',
-      save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', allVoices: 'Alle Stimmen dieses Browsers',
+      save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', addCat: 'Neue Kategorie', newCat: 'Neue Kategorie', catName: 'Name der Kategorie', deleteCat: 'Kategorie löschen',
+      backup: 'Sätze & Einstellungen sichern', restore: 'Aus Sicherung wiederherstellen', restored: 'Wiederhergestellt ✓', badFile: 'Diese Datei ist keine VoiceApp-Sicherung.', speakingNow: 'Spricht', allVoices: 'Alle Stimmen dieses Browsers',
       allVoicesHint: 'Safari auf dem iPhone gibt nur manche Stimmen an Webseiten weiter. Heruntergeladene Premium- und Enhanced-Stimmen meist nicht.',
       recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Tippen zum Schließen', autoVoice: 'Automatisch', systemVoice: '📱 Standardstimme des Handys (aus den Einstellungen)',
       noVoices: 'Keine Stimme für diese Sprache gefunden. Android: Einstellungen › Sprachausgabe; iPhone: Einstellungen › Allgemein › Vorlesen & Sprechen › Stimmen.',
       noSpeech: 'Dieser Browser kann nicht sprechen. Versuch Chrome, Safari oder Edge.',
       tones: { colloquial: 'Locker', ironic: 'Ironisch', sad: 'Traurig', loving: 'Liebevoll', angry: 'Wütend' },
-      defaults: [
-        'Ja 👍', 'Nein 👎', 'Danke 🙏', 'Ich liebe dich ❤️', 'Einen Moment, ich tippe ⏳',
-        'Ich kann gerade nicht sprechen, ich wurde an den Stimmbändern operiert.', 'Kannst du mir helfen?',
-        'Mir geht es gut.', 'Ich bin müde 😴', 'Ich habe Hunger', 'Wasser, bitte 💧', 'Nicht jetzt.',
-        'Kannst du das wiederholen?', 'Warte auf mich.', 'Guten Morgen! ☀️', 'Gute Nacht ❤️',
-      ],
     },
   };
 
@@ -58,9 +48,26 @@
     history: store.get('history', []),
     editing: false,
   };
-  const phrasesKey = () => 'phrases.' + state.lang;
-  const getPhrases = () => store.get(phrasesKey(), UI[state.lang].defaults);
-  const setPhrases = (p) => store.set(phrasesKey(), p);
+  // Phrases are stored per language as categories: [{ name, phrases: [..] }].
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  function getCats() {
+    let cats = store.get('cats.' + state.lang, null);
+    if (!cats) {
+      cats = clone(DEFAULT_PHRASES[state.lang]);
+      // Earlier versions kept one flat list: it becomes the first category, nothing is lost.
+      const flat = store.get('phrases.' + state.lang, null);
+      if (Array.isArray(flat)) {
+        cats[0].phrases = flat;
+        for (const c of cats.slice(1)) c.phrases = c.phrases.filter((p) => !flat.includes(p));
+      }
+      store.set('cats.' + state.lang, cats);
+    }
+    return cats;
+  }
+  const setCats = (c) => store.set('cats.' + state.lang, c);
+  const catIndex = () => Math.min(store.get('cat.' + state.lang, 0), getCats().length - 1);
+  const getPhrases = () => getCats()[catIndex()].phrases;
+  const setPhrases = (p) => { const c = getCats(); c[catIndex()].phrases = p; setCats(c); };
   const t = (k) => UI[state.lang][k];
   state.voiceURI = store.get('voiceURI.' + state.lang, '');
 
@@ -162,6 +169,7 @@
     const voice = currentVoice();
     // Phone default: give only the language ("en"/"de") so iOS uses the voice chosen in its settings.
     const langTag = voice ? voice.lang : (state.voiceURI === SYSTEM ? state.lang : (state.lang === 'de' ? 'de-DE' : 'en-US'));
+    useLoudAudio();
     document.body.classList.add('speaking');
     // Queue one utterance at a time: more reliable on iOS and Chrome than queuing them all.
     let i = 0;
@@ -219,12 +227,59 @@
   }
 
   // ---------- phrases ----------
+  function renderCats() {
+    const bar = $('cats');
+    bar.innerHTML = '';
+    const cats = getCats();
+    cats.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'cat';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(i === catIndex()));
+      b.textContent = c.name || '…';
+      b.onclick = () => { store.set('cat.' + state.lang, i); renderPhrases(); };
+      bar.appendChild(b);
+    });
+    if (state.editing) {
+      const add = document.createElement('button');
+      add.className = 'cat add';
+      add.textContent = '＋ ' + t('addCat');
+      add.onclick = () => {
+        const c = getCats(); c.push({ name: t('newCat'), phrases: [] }); setCats(c);
+        store.set('cat.' + state.lang, c.length - 1); renderPhrases();
+        const name = $('phrases').querySelector('.cat-name'); if (name) { name.focus(); name.select(); }
+      };
+      bar.appendChild(add);
+    }
+    const sel = bar.querySelector('[aria-selected="true"]');
+    if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   function renderPhrases() {
+    renderCats();
     const box = $('phrases');
     box.innerHTML = '';
     box.classList.toggle('editing', state.editing);
     const list = getPhrases();
     if (state.editing) {
+      const head = document.createElement('div');
+      head.className = 'phrase-edit cat-edit';
+      const name = document.createElement('input');
+      name.className = 'cat-name';
+      name.value = getCats()[catIndex()].name;
+      name.setAttribute('aria-label', t('catName'));
+      name.oninput = () => { const c = getCats(); c[catIndex()].name = name.value; setCats(c); renderCats(); };
+      head.appendChild(name);
+      if (getCats().length > 1) {
+        const delCat = document.createElement('button');
+        delCat.className = 'mini del'; delCat.textContent = '🗑'; delCat.setAttribute('aria-label', t('deleteCat'));
+        delCat.onclick = () => {
+          const c = getCats(); c.splice(catIndex(), 1); setCats(c);
+          store.set('cat.' + state.lang, Math.max(0, catIndex() - 1)); renderPhrases();
+        };
+        head.appendChild(delCat);
+      }
+      box.appendChild(head);
       list.forEach((p, idx) => {
         const row = document.createElement('div');
         row.className = 'phrase-edit';
@@ -292,7 +347,8 @@
     const box = $('text');
     box.lang = state.lang === 'de' ? 'de-DE' : 'en-US';
     box.spellcheck = false; box.spellcheck = true; // re-run spellcheck in the new language
-    renderVoices(); renderTones(); renderPhrases();
+    renderVoices(); renderTones(); renderPhrases(); renderCalls();
+    $('speakingBadge').lastElementChild.textContent = t('speakingNow');
   }
 
   // ---------- emoji bar ----------
@@ -322,6 +378,90 @@
     $('bigText').textContent = text;
     $('bigView').hidden = false;
   }
+
+  // ---------- call buttons & bell ----------
+  // iPhone: play through the speaker even with the silent switch on (Safari 17+).
+  function useLoudAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  }
+  let bellUrl = null;
+  function makeBell() {
+    // Two-note chime as a WAV file, played with <audio> (louder and more reliable on iPhone than Web Audio).
+    const rate = 22050, secs = 1.4, n = Math.floor(rate * secs);
+    const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const str = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+    const notes = [[0, 1318.5], [0.45, 987.8]]; // E6 then B5: "ding-dong"
+    for (let i = 0; i < n; i++) {
+      const tt = i / rate; let x = 0;
+      for (const [start, f] of notes) {
+        if (tt < start) continue;
+        const d = tt - start, env = Math.exp(-d * 3.2) * Math.min(1, d * 200);
+        x += env * (Math.sin(2 * Math.PI * f * d) + 0.35 * Math.sin(2 * Math.PI * f * 2.01 * d) + 0.15 * Math.sin(2 * Math.PI * f * 3.02 * d));
+      }
+      v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x * 0.45)) * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function ringBell() {
+    useLoudAudio();
+    if (synth) { speakingRun++; synth.cancel(); }
+    bellUrl = bellUrl || makeBell();
+    const a = new Audio(bellUrl);
+    document.body.classList.add('speaking');
+    a.onended = a.onerror = () => document.body.classList.remove('speaking');
+    a.play().catch(() => document.body.classList.remove('speaking'));
+  }
+  function renderCalls() {
+    const box = $('calls');
+    box.innerHTML = '';
+    for (const [icon, label, say] of CALL_BUTTONS[state.lang]) {
+      const b = document.createElement('button');
+      b.className = 'call' + (say ? '' : ' bell');
+      b.innerHTML = `<span aria-hidden="true">${icon}</span>`;
+      b.append(label);
+      b.onclick = () => (say ? speak(say, { remember: false }) : ringBell());
+      box.appendChild(b);
+    }
+  }
+
+  // ---------- backup ----------
+  function backupData() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k.startsWith('myvoice.')) data[k] = localStorage.getItem(k);
+    }
+    return { app: 'VoiceApp', version: 1, saved: new Date().toISOString(), data };
+  }
+  async function backup() {
+    const name = `voiceapp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([JSON.stringify(backupData(), null, 2)], name, { type: 'application/json' });
+    // Phones: open the share sheet (Save to Files, AirDrop, mail…). Elsewhere: download.
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  async function restore(file) {
+    try {
+      const json = JSON.parse(await file.text());
+      if (json.app !== 'VoiceApp' || !json.data) throw new Error('bad');
+      for (const [k, v] of Object.entries(json.data)) if (k.startsWith('myvoice.')) localStorage.setItem(k, v);
+      $('backupNote').textContent = t('restored');
+      setTimeout(() => location.reload(), 600);
+    } catch {
+      $('backupNote').textContent = t('badFile');
+    }
+  }
+  $('backupBtn').onclick = backup;
+  $('restoreBtn').onclick = () => $('restoreFile').click();
+  $('restoreFile').onchange = (e) => { if (e.target.files[0]) restore(e.target.files[0]); e.target.value = ''; };
 
   // ---------- events ----------
   // Speak what's typed, then select it all so the next keystroke replaces it.
@@ -353,7 +493,9 @@
     setTimeout(() => { label.textContent = old; btn.classList.remove('done'); }, 1200);
   }
   $('editPhrases').onclick = () => {
-    if (state.editing) setPhrases(getPhrases().filter((p) => p.trim())); // drop empty ones on Done
+    if (state.editing) { // drop empty phrases and unnamed categories on Done
+      setCats(getCats().map((c) => ({ name: c.name.trim() || t('newCat'), phrases: c.phrases.filter((p) => p.trim()) })));
+    }
     state.editing = !state.editing;
     renderPhrases();
   };
