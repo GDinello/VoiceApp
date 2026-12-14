@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut">
+  <meta name="theme-color" content="#c2410c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="My Voice">
+  <title>My Voice</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <h1>My Voice</h1>
+      <button id="settingsBtn" class="icon-btn" aria-label="Settings" aria-expanded="false">⚙️</button>
+    </header>
+
+    <section id="settings" class="card settings" hidden>
+      <label class="row">
+        <span data-i18n="language">Language</span>
+        <select id="lang">
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+      <label class="row">
+        <span data-i18n="voice">Voice</span>
+        <select id="voice"></select>
+      </label>
+      <label class="row">
+        <span data-i18n="speed">Speed</span>
+        <input id="speed" type="range" min="0.6" max="1.5" step="0.05" value="1">
+      </label>
+      <label class="row check">
+        <input id="speakEmoji" type="checkbox" checked>
+        <span data-i18n="speakEmoji">Say emoji out loud</span>
+      </label>
+      <label class="row check">
+        <input id="autoTone" type="checkbox">
+        <span data-i18n="autoTone">Emoji set the tone (😡 sounds angry)</span>
+      </label>
+      <label class="row check">
+        <input id="enterSpeaks" type="checkbox" checked>
+        <span data-i18n="enterSpeaks">Enter key speaks</span>
+      </label>
+      <p id="voiceNote" class="hint"></p>
+    </section>
+
+    <div class="composer card">
+      <textarea id="text" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true"
+        data-i18n-placeholder="placeholder" placeholder="Type what you want to say…"></textarea>
+      <div class="emoji-bar" id="emojiBar" aria-label="Insert emoji"></div>
+    </div>
+
+    <div class="tones" id="tones" role="radiogroup" aria-label="Tone"></div>
+
+    <div class="actions">
+      <button id="speak" class="btn primary"><span aria-hidden="true">🔊</span> <span data-i18n="speak">Speak</span></button>
+      <button id="stop" class="btn" data-i18n="stop">Stop</button>
+    </div>
+    <div class="actions small">
+      <button id="show" class="btn ghost"><span aria-hidden="true">🔍</span> <span data-i18n="show">Show big</span></button>
+      <button id="save" class="btn ghost"><span aria-hidden="true">⭐</span> <span data-i18n="save">Save phrase</span></button>
+      <button id="clear" class="btn ghost"><span aria-hidden="true">✖</span> <span data-i18n="clear">Clear</span></button>
+    </div>
+
+    <section>
+      <div class="section-head">
+        <h2 data-i18n="phrases">Quick phrases</h2>
+        <button id="editPhrases" class="link" data-i18n="edit">Edit</button>
+      </div>
+      <div class="phrases" id="phrases"></div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2 data-i18n="recent">Recent</h2>
+        <button id="clearHistory" class="link" data-i18n="clearHistory">Clear</button>
+      </div>
+      <ul class="history" id="history"></ul>
+    </section>
+  </main>
+
+  <div id="bigView" class="big-view" hidden>
+    <p id="bigText"></p>
+    <span class="hint" data-i18n="tapClose">Tap to close</span>
+  </div>
+
+  <script src="emoji.js"></script>
+  <script src="speech.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
