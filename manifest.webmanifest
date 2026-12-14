@@ -1,15 +1,16 @@
 {
-  "name": "My Voice",
-  "short_name": "My Voice",
+  "name": "VoiceApp",
+  "short_name": "VoiceApp",
   "description": "Type it, and it is spoken for you, with emoji and tone of voice.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fbf7f3",
-  "theme_color": "#c2410c",
+  "theme_color": "#f43f5e",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

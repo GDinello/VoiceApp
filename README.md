@@ -1,4 +1,4 @@
-# My Voice
+# VoiceApp
 
 A small web app that speaks for you. Type a sentence (or tap a quick phrase) and your phone says it out loud.
 Made for talking day to day while recovering from vocal cord surgery.
@@ -29,3 +29,5 @@ Android › Settings › Text-to-speech output (Google voices). Then pick it in 
 - Emoji phrases: `emoji.js` (each row is `[emoji, English, German, tone]`).
 - Tone settings: `TONES` and `shapeText` in `speech.js`.
 - Plain static files: no build step. GitHub Pages serves the `main` branch root.
+
+Fonts: [Nunito](https://fonts.google.com/specimen/Nunito) and [Fredoka](https://fonts.google.com/specimen/Fredoka), SIL Open Font License, bundled in `fonts/` so the app works offline.

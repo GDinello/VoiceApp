@@ -1,10 +1,19 @@
+@font-face {
+  font-family: "Nunito"; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url(fonts/nunito-latin.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Fredoka"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url(fonts/fredoka-latin.woff2) format("woff2");
+}
 :root {
   --bg: #fbf7f3;
   --card: #ffffff;
   --ink: #2a211c;
   --muted: #7a6b62;
   --line: #eadfd6;
-  --accent: #c2410c;
+  --accent: #e11d48;
+  --brand: linear-gradient(135deg, #ff8a3d, #f43f5e 55%, #a21caf);
   --accent-ink: #ffffff;
   --chip: #f4ebe4;
   --radius: 18px;
@@ -12,14 +21,22 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  @font-face {
+  font-family: "Nunito"; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url(fonts/nunito-latin.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Fredoka"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url(fonts/fredoka-latin.woff2) format("woff2");
+}
+:root {
     --bg: #181412;
     --card: #231d1a;
     --ink: #f3ebe6;
     --muted: #b3a49a;
     --line: #3a302b;
     --chip: #2e2622;
-    --accent: #fb923c;
+    --accent: #fb7185;
     --accent-ink: #1b120d;
   }
 }
@@ -27,7 +44,8 @@ body[data-tone="ironic"] { --tone: #7c3aed; }
 body[data-tone="sad"]    { --tone: #2563eb; }
 body[data-tone="loving"] { --tone: #db2777; }
 body[data-tone="angry"]  { --tone: #dc2626; }
-body[data-tone="colloquial"] { --tone: var(--accent); }
+body[data-tone="colloquial"] { --tone: #f43f5e; }
+body[data-tone="colloquial"] .btn.primary, body[data-tone="colloquial"] .tone[aria-checked="true"] { background: var(--brand); }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -35,7 +53,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 500 17px/1.4 "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -49,7 +67,10 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   gap: 14px;
 }
 .top { display: flex; align-items: center; justify-content: space-between; }
-h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
+h1 { margin: 0; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 1.6rem/1 "Fredoka", "Nunito", sans-serif; letter-spacing: 0.01em; }
+.brand img { width: 40px; height: 40px; border-radius: 11px; box-shadow: 0 4px 12px -4px rgba(244, 63, 94, .6); }
+.brand b { font-weight: 600; background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
 h2 { font-size: 0.95rem; margin: 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 
 .card {
@@ -75,6 +96,7 @@ h2 { font-size: 0.95rem; margin: 0; color: var(--muted); font-weight: 600; text-
 .composer:focus-within { border-color: var(--tone); }
 textarea {
   width: 100%;
+  font-weight: 600;
   min-height: 120px;
   border: 0; outline: 0; resize: vertical;
   background: transparent;
@@ -118,7 +140,7 @@ textarea {
   font-weight: 600;
 }
 .btn.primary {
-  min-height: 72px; font-size: 1.4rem;
+  min-height: 72px; font-size: 1.45rem; font-weight: 800;
   background: var(--tone); color: #fff; border: 0;
   box-shadow: 0 6px 18px -8px var(--tone);
 }

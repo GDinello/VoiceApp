@@ -306,7 +306,15 @@
   }
 
   // ---------- events ----------
-  $('speak').onclick = () => speak($('text').value);
+  // Speak what's typed, then select it all so the next keystroke replaces it.
+  function speakBox() {
+    const box = $('text');
+    if (!box.value.trim()) return;
+    speak(box.value);
+    box.focus();
+    box.setSelectionRange(0, box.value.length);
+  }
+  $('speak').onclick = speakBox;
   $('stop').onclick = stop;
   $('clear').onclick = () => { $('text').value = ''; $('text').focus(); };
   $('show').onclick = () => showBig($('text').value);
@@ -322,7 +330,7 @@
   $('text').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && state.enterSpeaks && !e.isComposing) {
       e.preventDefault();
-      speak($('text').value);
+      speakBox();
     }
   });
   $('settingsBtn').onclick = () => {
