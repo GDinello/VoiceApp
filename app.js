@@ -8,7 +8,7 @@
       language: 'Language', voice: 'Voice', speed: 'Speed', speakEmoji: 'Say emoji out loud',
       autoTone: 'Emoji set the tone (😡 sounds angry)', enterSpeaks: 'Enter key speaks',
       placeholder: 'Type what you want to say…', speak: 'Speak', stop: 'Stop', show: 'Show big',
-      save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', addCat: 'New category', newCat: 'New category', catName: 'Category name', deleteCat: 'Delete category',
+      save: 'Save', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', addCat: 'New category', newCat: 'New category', catName: 'Category name', deleteCat: 'Delete category',
       backup: 'Back up phrases & settings', restore: 'Restore from backup', restored: 'Restored ✓', badFile: 'That file is not a VoiceApp backup.', speakingNow: 'Speaking', allVoices: 'Every voice this browser offers',
       allVoicesHint: 'iPhone Safari only shares some voices with web pages. Downloaded Premium and Enhanced voices are usually not shared.',
       recent: 'Recent', clearHistory: 'Clear', tapClose: 'Pinch to zoom · tap to close', autoVoice: 'Automatic', systemVoice: '📱 Phone default voice (from phone settings)',
@@ -20,7 +20,7 @@
       language: 'Sprache', voice: 'Stimme', speed: 'Tempo', speakEmoji: 'Emojis vorlesen',
       autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', enterSpeaks: 'Enter-Taste spricht',
       placeholder: 'Schreib, was du sagen willst…', speak: 'Sprechen', stop: 'Stopp', show: 'Groß zeigen',
-      save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', addCat: 'Neue Kategorie', newCat: 'Neue Kategorie', catName: 'Name der Kategorie', deleteCat: 'Kategorie löschen',
+      save: 'Speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', addCat: 'Neue Kategorie', newCat: 'Neue Kategorie', catName: 'Name der Kategorie', deleteCat: 'Kategorie löschen',
       backup: 'Sätze & Einstellungen sichern', restore: 'Aus Sicherung wiederherstellen', restored: 'Wiederhergestellt ✓', badFile: 'Diese Datei ist keine VoiceApp-Sicherung.', speakingNow: 'Spricht', allVoices: 'Alle Stimmen dieses Browsers',
       allVoicesHint: 'Safari auf dem iPhone gibt nur manche Stimmen an Webseiten weiter. Heruntergeladene Premium- und Enhanced-Stimmen meist nicht.',
       recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Mit zwei Fingern zoomen · tippen zum Schließen', autoVoice: 'Automatisch', systemVoice: '📱 Standardstimme des Handys (aus den Einstellungen)',
@@ -221,7 +221,7 @@
       put.className = 'mini';
       put.textContent = '✎';
       put.setAttribute('aria-label', 'Edit');
-      put.onclick = () => { $('text').value = h; $('text').focus(); };
+      put.onclick = () => { $('text').value = h; $('text').focus(); updateTools(); };
       li.append(b, put);
       ul.appendChild(li);
     }
@@ -364,6 +364,7 @@
     }
   }
   function insertAtCursor(el, s) {
+    setTimeout(updateTools);
     const { selectionStart: a = el.value.length, selectionEnd: z = el.value.length } = el;
     const pad = a > 0 && !/\s$/.test(el.value.slice(0, a)) ? ' ' : '';
     el.value = el.value.slice(0, a) + pad + s + el.value.slice(z);
@@ -473,11 +474,23 @@
     speak(box.value);
     box.focus();
     box.setSelectionRange(0, box.value.length);
+    updateTools();
   }
   $('speak').onclick = speakBox;
   $('stop').onclick = stop;
-  $('clear').onclick = () => { $('text').value = ''; $('text').focus(); };
-  $('show').onclick = () => showBig($('text').value);
+  // The text box tools keep the keyboard open: pressing them doesn't take focus from the text.
+  document.querySelectorAll('.box-tools .tool').forEach((b) => b.addEventListener('pointerdown', (e) => {
+    if (document.activeElement === $('text')) e.preventDefault();
+  }));
+  $('clear').onclick = () => { const box = $('text'); box.value = ''; box.focus(); updateTools(); };
+  let refocusAfterBig = false;
+  $('show').onclick = () => {
+    refocusAfterBig = document.activeElement === $('text');
+    $('text').blur(); // the keyboard would cover the big text; it comes back on close
+    showBig($('text').value);
+  };
+  function updateTools() { $('clear').disabled = !$('text').value; }
+  $('text').addEventListener('input', updateTools);
   // No zooming in the app (a double tap or pinch by mistake would zoom the page).
   // iPhone Safari ignores user-scalable=no, so block its pinch gestures too.
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
@@ -496,7 +509,11 @@
     lastPinch = Date.now();
   }, { passive: false });
   bigView.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinchStart = 0; });
-  bigView.onclick = () => { if (Date.now() - lastPinch > 500) bigView.hidden = true; };
+  bigView.onclick = () => {
+    if (Date.now() - lastPinch < 500) return;
+    bigView.hidden = true;
+    if (refocusAfterBig) { refocusAfterBig = false; $('text').focus(); }
+  };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') bigView.hidden = true; });
   $('save').onclick = () => {
     const v = $('text').value.trim();
@@ -583,6 +600,7 @@
 
   // ---------- start ----------
   renderEmojiBar();
+  updateTools();
   renderHistory();
   applyLang();
   if (synth) {

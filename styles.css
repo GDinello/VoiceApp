@@ -121,7 +121,6 @@ textarea {
 .tone span { font-size: 1.15rem; line-height: 1; }
 
 .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
-.actions.small { grid-template-columns: repeat(3, 1fr); }
 .btn {
   min-height: 56px; padding: 0 20px;
   border-radius: var(--radius);
@@ -253,3 +252,15 @@ textarea {
 .waves i:nth-child(2) { animation-delay: .15s; }
 .waves i:nth-child(3) { animation-delay: .3s; }
 @keyframes wave { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+
+/* tools right under the text box */
+.box-tools { display: flex; justify-content: flex-end; gap: 6px; padding: 0 4px 6px; }
+.tool {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--chip);
+  font-weight: 700; font-size: 0.9rem;
+}
+.tool.clear { color: var(--accent); }
+.tool:disabled { opacity: .4; }
+.tool.done { border-color: #16a34a; color: #16a34a; }

@@ -63,6 +63,11 @@
     <div class="composer card">
       <textarea id="text" rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true"
         data-i18n-placeholder="placeholder" placeholder="Type what you want to say…"></textarea>
+      <div class="box-tools">
+        <button id="show" class="tool" type="button"><span aria-hidden="true">🔍</span> <span data-i18n="show">Show big</span></button>
+        <button id="save" class="tool" type="button"><span aria-hidden="true">⭐</span> <span data-i18n="save">Save</span></button>
+        <button id="clear" class="tool clear" type="button"><span aria-hidden="true">✕</span> <span data-i18n="clear">Clear</span></button>
+      </div>
       <div class="emoji-bar" id="emojiBar" aria-label="Insert emoji"></div>
     </div>
 
@@ -71,11 +76,6 @@
     <div class="actions">
       <button id="speak" class="btn primary"><span aria-hidden="true">🔊</span> <span data-i18n="speak">Speak</span></button>
       <button id="stop" class="btn" data-i18n="stop">Stop</button>
-    </div>
-    <div class="actions small">
-      <button id="show" class="btn ghost"><span aria-hidden="true">🔍</span> <span data-i18n="show">Show big</span></button>
-      <button id="save" class="btn ghost"><span aria-hidden="true">⭐</span> <span data-i18n="save">Save phrase</span></button>
-      <button id="clear" class="btn ghost"><span aria-hidden="true">✖</span> <span data-i18n="clear">Clear</span></button>
     </div>
 
     <div class="calls" id="calls" aria-label="Get attention"></div>

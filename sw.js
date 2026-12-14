@@ -1,5 +1,5 @@
 // Offline cache: the app keeps working without a connection.
-const CACHE = 'voiceapp-v14';
+const CACHE = 'voiceapp-v15';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'speech.js', 'emoji.js', 'phrases.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts/nunito-latin.woff2'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
