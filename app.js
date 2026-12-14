@@ -6,7 +6,7 @@
   const UI = {
     en: {
       language: 'Language', voice: 'Voice', speed: 'Speed', speakEmoji: 'Say emoji out loud',
-      autoTone: 'Emoji set the tone (😡 sounds angry)', enterKey: 'Enter key', enterShow: 'Show big', enterSpeak: 'Speak', enterNewline: 'New line',
+      autoTone: 'Emoji set the tone (😡 sounds angry)', phraseSpeaks: 'Quick phrases also speak out loud', enterKey: 'Enter key', enterShow: 'Show big', enterSpeak: 'Speak', enterNewline: 'New line',
       placeholder: 'Type what you want to say…', speak: 'Speak', stop: 'Stop', show: 'Show big',
       save: 'Save', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', addCat: 'New category', newCat: 'New category', catName: 'Category name', deleteCat: 'Delete category',
       backup: 'Back up phrases & settings', restore: 'Restore from backup', restored: 'Restored ✓', badFile: 'That file is not a VoiceApp backup.', speakingNow: 'Speaking', allVoices: 'Every voice this browser offers',
@@ -18,7 +18,7 @@
     },
     de: {
       language: 'Sprache', voice: 'Stimme', speed: 'Tempo', speakEmoji: 'Emojis vorlesen',
-      autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', enterKey: 'Enter-Taste', enterShow: 'Groß zeigen', enterSpeak: 'Sprechen', enterNewline: 'Neue Zeile',
+      autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', phraseSpeaks: 'Schnelle Sätze auch laut sprechen', enterKey: 'Enter-Taste', enterShow: 'Groß zeigen', enterSpeak: 'Sprechen', enterNewline: 'Neue Zeile',
       placeholder: 'Schreib, was du sagen willst…', speak: 'Sprechen', stop: 'Stopp', show: 'Groß zeigen',
       save: 'Speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', addCat: 'Neue Kategorie', newCat: 'Neue Kategorie', catName: 'Name der Kategorie', deleteCat: 'Kategorie löschen',
       backup: 'Sätze & Einstellungen sichern', restore: 'Aus Sicherung wiederherstellen', restored: 'Wiederhergestellt ✓', badFile: 'Diese Datei ist keine VoiceApp-Sicherung.', speakingNow: 'Spricht', allVoices: 'Alle Stimmen dieses Browsers',
@@ -44,6 +44,7 @@
     tone: store.get('tone', 'colloquial'),
     speakEmoji: store.get('speakEmoji', true),
     autoTone: store.get('autoTone', false),
+    phraseSpeaks: store.get('phraseSpeaks', false), // off: a quick phrase only opens Show big
     // Enter: 'show' (Show big), 'speak' or 'newline'. Older versions stored enterSpeaks.
     enterAction: store.get('enterAction', store.get('enterSpeaks', true) ? 'show' : 'newline'),
     history: store.get('history', []),
@@ -316,7 +317,10 @@
         const b = document.createElement('button');
         b.className = 'phrase';
         b.textContent = p;
-        b.onclick = () => speak(p, { phrase: true });
+        b.onclick = () => {
+          showBig(p, { phrase: true });
+          if (state.phraseSpeaks) speak(p, { phrase: true });
+        };
         box.appendChild(b);
       });
     }
@@ -375,7 +379,9 @@
   }
 
   // ---------- big view ----------
-  function showBig(text) {
+  let bigIsPhrase = false;
+  function showBig(text, { phrase = false } = {}) {
+    bigIsPhrase = phrase;
     text = text.trim() || state.history[0] || '';
     if (!text) return;
     $('bigText').textContent = text;
@@ -532,7 +538,7 @@
     }
     selectAfterBig = false;
   }
-  $('bigSpeak').onclick = (e) => { e.stopPropagation(); speak($('bigText').textContent); };
+  $('bigSpeak').onclick = (e) => { e.stopPropagation(); speak($('bigText').textContent, { phrase: bigIsPhrase }); };
   $('bigClose').onclick = (e) => { e.stopPropagation(); closeBig(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !bigView.hidden) closeBig(); });
   $('save').onclick = () => {
@@ -613,7 +619,7 @@
   };
   $('speed').value = state.speed;
   $('speed').oninput = (e) => { state.speed = Number(e.target.value); store.set('speed', state.speed); };
-  for (const k of ['speakEmoji', 'autoTone']) {
+  for (const k of ['speakEmoji', 'autoTone', 'phraseSpeaks']) {
     $(k).checked = state[k];
     $(k).onchange = (e) => { state[k] = e.target.checked; store.set(k, state[k]); };
   }
