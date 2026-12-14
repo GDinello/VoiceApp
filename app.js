@@ -11,7 +11,7 @@
       save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', addCat: 'New category', newCat: 'New category', catName: 'Category name', deleteCat: 'Delete category',
       backup: 'Back up phrases & settings', restore: 'Restore from backup', restored: 'Restored ✓', badFile: 'That file is not a VoiceApp backup.', speakingNow: 'Speaking', allVoices: 'Every voice this browser offers',
       allVoicesHint: 'iPhone Safari only shares some voices with web pages. Downloaded Premium and Enhanced voices are usually not shared.',
-      recent: 'Recent', clearHistory: 'Clear', tapClose: 'Tap to close', autoVoice: 'Automatic', systemVoice: '📱 Phone default voice (from phone settings)',
+      recent: 'Recent', clearHistory: 'Clear', tapClose: 'Pinch to zoom · tap to close', autoVoice: 'Automatic', systemVoice: '📱 Phone default voice (from phone settings)',
       noVoices: 'No voices found for this language. On Android install one in Settings › Text-to-speech; on iPhone in Settings › General › Read & Speak › Voices.',
       noSpeech: 'This browser cannot speak. Try Chrome, Safari or Edge.',
       tones: { colloquial: 'Colloquial', ironic: 'Ironic', sad: 'Sad', loving: 'Loving', angry: 'Angry' },
@@ -23,7 +23,7 @@
       save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', addCat: 'Neue Kategorie', newCat: 'Neue Kategorie', catName: 'Name der Kategorie', deleteCat: 'Kategorie löschen',
       backup: 'Sätze & Einstellungen sichern', restore: 'Aus Sicherung wiederherstellen', restored: 'Wiederhergestellt ✓', badFile: 'Diese Datei ist keine VoiceApp-Sicherung.', speakingNow: 'Spricht', allVoices: 'Alle Stimmen dieses Browsers',
       allVoicesHint: 'Safari auf dem iPhone gibt nur manche Stimmen an Webseiten weiter. Heruntergeladene Premium- und Enhanced-Stimmen meist nicht.',
-      recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Tippen zum Schließen', autoVoice: 'Automatisch', systemVoice: '📱 Standardstimme des Handys (aus den Einstellungen)',
+      recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Mit zwei Fingern zoomen · tippen zum Schließen', autoVoice: 'Automatisch', systemVoice: '📱 Standardstimme des Handys (aus den Einstellungen)',
       noVoices: 'Keine Stimme für diese Sprache gefunden. Android: Einstellungen › Sprachausgabe; iPhone: Einstellungen › Allgemein › Vorlesen & Sprechen › Stimmen.',
       noSpeech: 'Dieser Browser kann nicht sprechen. Versuch Chrome, Safari oder Edge.',
       tones: { colloquial: 'Locker', ironic: 'Ironisch', sad: 'Traurig', loving: 'Liebevoll', angry: 'Wütend' },
@@ -377,6 +377,7 @@
     text = text.trim() || state.history[0] || '';
     if (!text) return;
     $('bigText').textContent = text;
+    bigScale = 1; $('bigText').style.fontSize = '';
     $('bigView').hidden = false;
   }
 
@@ -477,8 +478,26 @@
   $('stop').onclick = stop;
   $('clear').onclick = () => { $('text').value = ''; $('text').focus(); };
   $('show').onclick = () => showBig($('text').value);
-  $('bigView').onclick = () => { $('bigView').hidden = true; };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('bigView').hidden = true; });
+  // No zooming in the app (a double tap or pinch by mistake would zoom the page).
+  // iPhone Safari ignores user-scalable=no, so block its pinch gestures too.
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  // Show big is the only place to zoom: two-finger pinch makes the text bigger or smaller.
+  let bigScale = 1, pinchStart = 0, pinchScale = 1, lastPinch = 0;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const bigView = $('bigView');
+  bigView.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) { pinchStart = dist(e.touches); pinchScale = bigScale; }
+  }, { passive: true });
+  bigView.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 2 || !pinchStart) return;
+    e.preventDefault();
+    bigScale = Math.min(4, Math.max(0.5, pinchScale * dist(e.touches) / pinchStart));
+    $('bigText').style.fontSize = `calc(clamp(2rem, 9vw, 5rem) * ${bigScale.toFixed(3)})`;
+    lastPinch = Date.now();
+  }, { passive: false });
+  bigView.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinchStart = 0; });
+  bigView.onclick = () => { if (Date.now() - lastPinch > 500) bigView.hidden = true; };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') bigView.hidden = true; });
   $('save').onclick = () => {
     const v = $('text').value.trim();
     if (!v) return;

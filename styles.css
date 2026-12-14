@@ -43,6 +43,9 @@ body {
   font: 500 17px/1.4 "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 button, select, input, textarea { font: inherit; color: inherit; }
+/* no double-tap zoom anywhere; Show big handles its own pinch */
+html, body, button, a, input, textarea, select, label { touch-action: manipulation; }
+.big-view { touch-action: pan-x pan-y; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 .app {
@@ -164,8 +167,10 @@ textarea {
   text-align: center;
 }
 .big-view[hidden] { display: none; }
+.big-view { overflow: auto; }
 .big-view p {
   font-size: clamp(2rem, 9vw, 5rem);
+  max-width: 100%;
   font-weight: 700;
   line-height: 1.15;
   margin: 0 0 24px;
