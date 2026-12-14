@@ -51,7 +51,14 @@ function tokenize(text, lang, speakEmoji) {
     const hit = lookupEmoji(m[0]);
     // Digits, #, * and ©/® are "pictographic" too: keep them as text if unknown.
     if (!hit) {
-      if (/^[0-9#*©®™]/.test(m[0])) pieces.push({ kind: 'text', text: m[0] });
+      if (/^[0-9#*©®™]/.test(m[0])) { pieces.push({ kind: 'text', text: m[0] }); continue; }
+      // Not in our list: hand the emoji itself to the phone's voice, which reads its name
+      // ("saluting face"), instead of going silent.
+      if (!speakEmoji) continue;
+      const blank = !before.trim();
+      if (prevEmoji === norm(m[0]) && blank) continue;
+      pieces.push({ kind: 'emoji', text: norm(m[0]).split('\u200D')[0], tone: null, raw: true });
+      prevEmoji = norm(m[0]);
       continue;
     }
     if (!speakEmoji) { prevEmoji = null; continue; }
