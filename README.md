@@ -34,4 +34,4 @@ Android › Settings › Text-to-speech output (Google voices). Then pick it in 
 - Tone settings: `TONES` and `shapeText` in `speech.js`.
 - Plain static files: no build step. GitHub Pages serves the `main` branch root.
 
-Fonts: [Nunito](https://fonts.google.com/specimen/Nunito) and [Fredoka](https://fonts.google.com/specimen/Fredoka), SIL Open Font License, bundled in `fonts/` so the app works offline.
+Font: [Nunito](https://fonts.google.com/specimen/Nunito), SIL Open Font License, bundled in `fonts/` so the app works offline.
