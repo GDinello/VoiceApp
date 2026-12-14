@@ -73,10 +73,21 @@
       .filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(state.lang))
       .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
   }
-  // Prefer the nicer-sounding voices that most platforms ship.
+  // Browsers don't report a voice's gender, so recognise common female / male voice names
+  // shipped by iOS/macOS, Windows/Edge, Chrome and Android.
+  const FEMALE = /\b(female|woman|samantha|karen|moira|tessa|fiona|victoria|ava|allison|susan|zoe|serena|kate|nicky|joelle|veena|siri voice [1-4]?|aria|jenny|zira|hazel|libby|sonia|michelle|emma|ana|ashley|cora|elizabeth|jane|nancy|sara|natasha|clara|anna|petra|helena|hedda|katja|amala|louisa|seraphina|marlene|vicki|ingrid|elke|gisela|tanja|klara|leni|google us english|google deutsch)\b/;
+  const MALE = /\b(male|man|daniel|alex|fred|tom|aaron|arthur|oliver|rishi|gordon|guy|david|mark|george|ryan|christopher|eric|martin|conrad|killian|stefan|markus|yannick|hans|ralf|jonas|florian|kasper|bernd|reed|rocko|grandpa|eddy)\b/;
+  function femaleScore(v) {
+    const n = v.name.toLowerCase();
+    if (/\bfemale\b/.test(n)) return 10;
+    if (MALE.test(n)) return -10;
+    if (FEMALE.test(n)) return 10;
+    return 0;
+  }
+  // Prefer female voices, then the nicer-sounding voices that most platforms ship.
   function score(v) {
     const n = v.name.toLowerCase();
-    let s = 0;
+    let s = femaleScore(v);
     if (/natural|neural|premium|enhanced|siri/.test(n)) s += 4;
     if (/google/.test(n)) s += 2;
     if (v.localService) s += 1;
