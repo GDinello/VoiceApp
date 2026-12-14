@@ -160,6 +160,7 @@
     const run = ++speakingRun;
     const wasSpeaking = synth.speaking || synth.pending;
     synth.cancel();
+    if (synth.resume) synth.resume(); // iPhone can leave speech paused after the app was in the background
     const parts = plan(text, {
       tone: state.tone, lang: state.lang,
       speakEmoji: state.speakEmoji && !(phrase && /[\p{L}\p{N}]/u.test(text)),
@@ -500,12 +501,42 @@
     renderPhrases();
   };
   $('clearHistory').onclick = () => { state.history = []; store.set('history', []); renderHistory(); };
+  // Enter speaks. Phone keyboards don't always send a normal Enter key press (iPhone predictive
+  // text, Android keyboards send "Unidentified"), so catch it three ways, once.
+  let shiftHeld = false, lastEnter = 0;
+  const enterSpeak = () => {
+    const now = Date.now();
+    if (now - lastEnter < 400) return; // already handled by an earlier event
+    lastEnter = now;
+    speakBox();
+  };
+  const isBreak = (e) => e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph' || (e.data || '').includes('\n');
   $('text').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && state.enterSpeaks && !e.isComposing) {
+    shiftHeld = e.shiftKey;
+    if (e.key === 'Enter' && !e.shiftKey && state.enterSpeaks && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
-      speakBox();
+      enterSpeak();
     }
   });
+  $('text').addEventListener('keyup', (e) => { shiftHeld = e.shiftKey; });
+  $('text').addEventListener('beforeinput', (e) => {
+    if (state.enterSpeaks && !shiftHeld && isBreak(e) && e.cancelable) {
+      e.preventDefault();
+      enterSpeak();
+    }
+  });
+  $('text').addEventListener('input', (e) => {
+    // Last resort: a line break got in anyway. Take it out again and speak.
+    if (!state.enterSpeaks || shiftHeld || !isBreak(e)) return;
+    const box = $('text'), at = box.selectionStart;
+    if (box.value[at - 1] === '\n') {
+      box.value = box.value.slice(0, at - 1) + box.value.slice(at);
+      box.setSelectionRange(at - 1, at - 1);
+    }
+    enterSpeak();
+  });
+  function setEnterHint() { $('text').enterKeyHint = state.enterSpeaks ? 'send' : 'enter'; }
+  setEnterHint();
   $('settingsBtn').onclick = () => {
     const s = $('settings');
     s.hidden = !s.hidden;
@@ -528,7 +559,7 @@
   $('speed').oninput = (e) => { state.speed = Number(e.target.value); store.set('speed', state.speed); };
   for (const k of ['speakEmoji', 'autoTone', 'enterSpeaks']) {
     $(k).checked = state[k];
-    $(k).onchange = (e) => { state[k] = e.target.checked; store.set(k, state[k]); };
+    $(k).onchange = (e) => { state[k] = e.target.checked; store.set(k, state[k]); setEnterHint(); };
   }
 
   // ---------- start ----------
