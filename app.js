@@ -145,11 +145,13 @@
   // ---------- speaking ----------
   let speakingRun = 0;
   // Quick phrases: emoji are just labels unless the phrase is only emoji.
-  function speak(text, { phrase = false } = {}) {
+  let currentUtterance = null; // keep a reference: Chrome drops unreferenced utterances and never fires onend
+  function speak(text, { phrase = false, remember = true } = {}) {
     text = (text || '').trim();
     if (!text) return;
     if (!synth) { alertBox(t('noSpeech')); return; }
     const run = ++speakingRun;
+    const wasSpeaking = synth.speaking || synth.pending;
     synth.cancel();
     const parts = plan(text, {
       tone: state.tone, lang: state.lang,
@@ -175,10 +177,12 @@
       u.volume = clamp(p.volume, 0, 1);
       u.onend = next;
       u.onerror = next;
+      currentUtterance = u;
       synth.speak(u);
     };
-    next();
-    addHistory(text);
+    // Safari can swallow an utterance queued right after cancel(): give it a moment.
+    if (wasSpeaking) setTimeout(next, 120); else next();
+    if (remember) addHistory(text);
   }
   function stop() {
     speakingRun++;
@@ -232,10 +236,6 @@
         const fit = () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 2 + 'px'; };
         input.oninput = () => { const l = getPhrases(); l[idx] = input.value; setPhrases(l); fit(); };
         requestAnimationFrame(fit);
-        input.onblur = () => {
-          const l = getPhrases();
-          if (!input.value.trim()) { l.splice(idx, 1); setPhrases(l); renderPhrases(); }
-        };
         const up = document.createElement('button');
         up.className = 'mini'; up.textContent = '↑'; up.setAttribute('aria-label', 'Move up');
         up.disabled = idx === 0;
@@ -311,12 +311,13 @@
     const pad = a > 0 && !/\s$/.test(el.value.slice(0, a)) ? ' ' : '';
     el.value = el.value.slice(0, a) + pad + s + el.value.slice(z);
     const pos = a + pad.length + s.length;
+    el.focus();
     el.setSelectionRange(pos, pos);
   }
 
   // ---------- big view ----------
   function showBig(text) {
-    text = text.trim();
+    text = text.trim() || state.history[0] || '';
     if (!text) return;
     $('bigText').textContent = text;
     $('bigView').hidden = false;
@@ -336,13 +337,26 @@
   $('clear').onclick = () => { $('text').value = ''; $('text').focus(); };
   $('show').onclick = () => showBig($('text').value);
   $('bigView').onclick = () => { $('bigView').hidden = true; };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('bigView').hidden = true; });
   $('save').onclick = () => {
     const v = $('text').value.trim();
     if (!v) return;
     const list = getPhrases();
     if (!list.includes(v)) { list.unshift(v); setPhrases(list); renderPhrases(); }
+    flash($('save'), '✓');
   };
-  $('editPhrases').onclick = () => { state.editing = !state.editing; renderPhrases(); };
+  function flash(btn, mark) {
+    const label = btn.lastElementChild;
+    const old = label.textContent;
+    label.textContent = mark + ' ' + old;
+    btn.classList.add('done');
+    setTimeout(() => { label.textContent = old; btn.classList.remove('done'); }, 1200);
+  }
+  $('editPhrases').onclick = () => {
+    if (state.editing) setPhrases(getPhrases().filter((p) => p.trim())); // drop empty ones on Done
+    state.editing = !state.editing;
+    renderPhrases();
+  };
   $('clearHistory').onclick = () => { state.history = []; store.set('history', []); renderHistory(); };
   $('text').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && state.enterSpeaks && !e.isComposing) {
@@ -366,7 +380,7 @@
   document.querySelectorAll('#langSwitch button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
   $('voice').onchange = (e) => {
     state.voiceURI = e.target.value; store.set('voiceURI.' + state.lang, state.voiceURI);
-    speak(state.lang === 'de' ? 'Hallo, so klinge ich.' : 'Hi, this is how I sound.');
+    speak(state.lang === 'de' ? 'Hallo, so klinge ich.' : 'Hi, this is how I sound.', { remember: false });
   };
   $('speed').value = state.speed;
   $('speed').oninput = (e) => { state.speed = Number(e.target.value); store.set('speed', state.speed); };
