@@ -10,7 +10,7 @@
       placeholder: 'Type what you want to say…', speak: 'Speak', stop: 'Stop', show: 'Show big',
       save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', allVoices: 'Every voice this browser offers',
       allVoicesHint: 'iPhone Safari only shares some voices with web pages. Downloaded Premium and Enhanced voices are usually not shared.',
-      recent: 'Recent', clearHistory: 'Clear', tapClose: 'Tap to close', autoVoice: 'Automatic',
+      recent: 'Recent', clearHistory: 'Clear', tapClose: 'Tap to close', autoVoice: 'Automatic', systemVoice: '📱 Phone default voice (from phone settings)',
       noVoices: 'No voices found for this language. On Android install one in Settings › Text-to-speech; on iPhone in Settings › General › Read & Speak › Voices.',
       noSpeech: 'This browser cannot speak. Try Chrome, Safari or Edge.',
       tones: { colloquial: 'Colloquial', ironic: 'Ironic', sad: 'Sad', loving: 'Loving', angry: 'Angry' },
@@ -27,7 +27,7 @@
       placeholder: 'Schreib, was du sagen willst…', speak: 'Sprechen', stop: 'Stopp', show: 'Groß zeigen',
       save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', allVoices: 'Alle Stimmen dieses Browsers',
       allVoicesHint: 'Safari auf dem iPhone gibt nur manche Stimmen an Webseiten weiter. Heruntergeladene Premium- und Enhanced-Stimmen meist nicht.',
-      recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Tippen zum Schließen', autoVoice: 'Automatisch',
+      recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Tippen zum Schließen', autoVoice: 'Automatisch', systemVoice: '📱 Standardstimme des Handys (aus den Einstellungen)',
       noVoices: 'Keine Stimme für diese Sprache gefunden. Android: Einstellungen › Sprachausgabe; iPhone: Einstellungen › Allgemein › Vorlesen & Sprechen › Stimmen.',
       noSpeech: 'Dieser Browser kann nicht sprechen. Versuch Chrome, Safari oder Edge.',
       tones: { colloquial: 'Locker', ironic: 'Ironisch', sad: 'Traurig', loving: 'Liebevoll', angry: 'Wütend' },
@@ -106,7 +106,9 @@
     if (v.default) s += 1;
     return s;
   }
+  const SYSTEM = '__system__';
   function currentVoice() {
+    if (state.voiceURI === SYSTEM) return null; // let the phone choose
     const list = voicesForLang();
     return list.find((v) => v.voiceURI === state.voiceURI) || list[0] || null;
   }
@@ -118,13 +120,17 @@
     auto.value = '';
     auto.textContent = t('autoVoice') + (list[0] ? ` (${list[0].name})` : '');
     sel.appendChild(auto);
+    const sys = document.createElement('option');
+    sys.value = SYSTEM;
+    sys.textContent = t('systemVoice');
+    sel.appendChild(sys);
     for (const v of list) {
       const o = document.createElement('option');
       o.value = v.voiceURI;
       o.textContent = `${quality(v) >= 6 ? '⭐ ' : ''}${v.name} · ${v.lang}`;
       sel.appendChild(o);
     }
-    sel.value = list.some((v) => v.voiceURI === state.voiceURI) ? state.voiceURI : '';
+    sel.value = state.voiceURI === SYSTEM || list.some((v) => v.voiceURI === state.voiceURI) ? state.voiceURI : '';
     $('allVoices').innerHTML = '';
     for (const v of voices) {
       const li = document.createElement('li');
@@ -152,7 +158,8 @@
     });
     if (!parts.length) return;
     const voice = currentVoice();
-    const langTag = voice ? voice.lang : (state.lang === 'de' ? 'de-DE' : 'en-US');
+    // Phone default: give only the language ("en"/"de") so iOS uses the voice chosen in its settings.
+    const langTag = voice ? voice.lang : (state.voiceURI === SYSTEM ? state.lang : (state.lang === 'de' ? 'de-DE' : 'en-US'));
     document.body.classList.add('speaking');
     // Queue one utterance at a time: more reliable on iOS and Chrome than queuing them all.
     let i = 0;
