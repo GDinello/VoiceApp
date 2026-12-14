@@ -8,7 +8,8 @@
       language: 'Language', voice: 'Voice', speed: 'Speed', speakEmoji: 'Say emoji out loud',
       autoTone: 'Emoji set the tone (😡 sounds angry)', enterSpeaks: 'Enter key speaks',
       placeholder: 'Type what you want to say…', speak: 'Speak', stop: 'Stop', show: 'Show big',
-      save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase',
+      save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', allVoices: 'Every voice this browser offers',
+      allVoicesHint: 'iPhone Safari only shares some voices with web pages. Downloaded Premium and Enhanced voices are usually not shared.',
       recent: 'Recent', clearHistory: 'Clear', tapClose: 'Tap to close', autoVoice: 'Automatic',
       noVoices: 'No voices found for this language. On Android install one in Settings › Text-to-speech; on iPhone in Settings › General › Read & Speak › Voices.',
       noSpeech: 'This browser cannot speak. Try Chrome, Safari or Edge.',
@@ -24,7 +25,8 @@
       language: 'Sprache', voice: 'Stimme', speed: 'Tempo', speakEmoji: 'Emojis vorlesen',
       autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', enterSpeaks: 'Enter-Taste spricht',
       placeholder: 'Schreib, was du sagen willst…', speak: 'Sprechen', stop: 'Stopp', show: 'Groß zeigen',
-      save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen',
+      save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', allVoices: 'Alle Stimmen dieses Browsers',
+      allVoicesHint: 'Safari auf dem iPhone gibt nur manche Stimmen an Webseiten weiter. Heruntergeladene Premium- und Enhanced-Stimmen meist nicht.',
       recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Tippen zum Schließen', autoVoice: 'Automatisch',
       noVoices: 'Keine Stimme für diese Sprache gefunden. Android: Einstellungen › Sprachausgabe; iPhone: Einstellungen › Allgemein › Vorlesen & Sprechen › Stimmen.',
       noSpeech: 'Dieser Browser kann nicht sprechen. Versuch Chrome, Safari oder Edge.',
@@ -123,6 +125,14 @@
       sel.appendChild(o);
     }
     sel.value = list.some((v) => v.voiceURI === state.voiceURI) ? state.voiceURI : '';
+    $('allVoices').innerHTML = '';
+    for (const v of voices) {
+      const li = document.createElement('li');
+      li.textContent = `${v.name} · ${v.lang}${v.localService ? '' : ' · online'}${v.default ? ' · default' : ''}`;
+      li.title = v.voiceURI;
+      $('allVoices').appendChild(li);
+    }
+    document.querySelector('.all-voices summary').textContent = `${t('allVoices')} (${voices.length})`;
     $('voiceNote').textContent = !synth ? t('noSpeech') : (voices.length && !list.length ? t('noVoices') : '');
   }
 
