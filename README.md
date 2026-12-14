@@ -17,7 +17,7 @@ Made for talking day to day while recovering from vocal cord surgery.
 - **Quick phrases in categories** (Everyday, Needs, Feelings, Home). In Edit she can rename, add or delete categories and phrases, and reorder phrases. ⭐ Save phrase adds the typed text to the open category.
 - **Call buttons**: 🔔 a doorbell chime, plus one-tap "Hey!", "What?", "Yes?" and "Come here".
 - A **🔊 Speaking** badge appears at the top while the phone talks.
-- **Recent** list to repeat things, and **Show big** to display the text full screen for noisy places.
+- **Recent** list to repeat things, and **Show big** to display the text full screen (pinch to zoom, with its own Speak button). By default the keyboard's Enter opens Show big; ⚙️ › Enter key can switch it to Speak or New line.
 - **Backup & restore** (⚙️): saves phrases and settings to a file (Files, AirDrop, mail…) and loads them back.
 
 ## Install on the phone

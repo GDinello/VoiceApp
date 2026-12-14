@@ -264,3 +264,12 @@ textarea {
 .tool.clear { color: var(--accent); }
 .tool:disabled { opacity: .4; }
 .tool.done { border-color: #16a34a; color: #16a34a; }
+
+.big-actions {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: grid; grid-template-columns: 1fr auto; gap: 10px;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.big-actions .btn { min-height: 64px; }
+.big-actions #bigClose { width: 64px; font-size: 1.3rem; }
+.big-view .hint { margin-bottom: 96px; }

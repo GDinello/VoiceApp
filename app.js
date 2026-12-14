@@ -6,7 +6,7 @@
   const UI = {
     en: {
       language: 'Language', voice: 'Voice', speed: 'Speed', speakEmoji: 'Say emoji out loud',
-      autoTone: 'Emoji set the tone (😡 sounds angry)', enterSpeaks: 'Enter key speaks',
+      autoTone: 'Emoji set the tone (😡 sounds angry)', enterKey: 'Enter key', enterShow: 'Show big', enterSpeak: 'Speak', enterNewline: 'New line',
       placeholder: 'Type what you want to say…', speak: 'Speak', stop: 'Stop', show: 'Show big',
       save: 'Save', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase', addCat: 'New category', newCat: 'New category', catName: 'Category name', deleteCat: 'Delete category',
       backup: 'Back up phrases & settings', restore: 'Restore from backup', restored: 'Restored ✓', badFile: 'That file is not a VoiceApp backup.', speakingNow: 'Speaking', allVoices: 'Every voice this browser offers',
@@ -18,7 +18,7 @@
     },
     de: {
       language: 'Sprache', voice: 'Stimme', speed: 'Tempo', speakEmoji: 'Emojis vorlesen',
-      autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', enterSpeaks: 'Enter-Taste spricht',
+      autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', enterKey: 'Enter-Taste', enterShow: 'Groß zeigen', enterSpeak: 'Sprechen', enterNewline: 'Neue Zeile',
       placeholder: 'Schreib, was du sagen willst…', speak: 'Sprechen', stop: 'Stopp', show: 'Groß zeigen',
       save: 'Speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen', addCat: 'Neue Kategorie', newCat: 'Neue Kategorie', catName: 'Name der Kategorie', deleteCat: 'Kategorie löschen',
       backup: 'Sätze & Einstellungen sichern', restore: 'Aus Sicherung wiederherstellen', restored: 'Wiederhergestellt ✓', badFile: 'Diese Datei ist keine VoiceApp-Sicherung.', speakingNow: 'Spricht', allVoices: 'Alle Stimmen dieses Browsers',
@@ -44,7 +44,8 @@
     tone: store.get('tone', 'colloquial'),
     speakEmoji: store.get('speakEmoji', true),
     autoTone: store.get('autoTone', false),
-    enterSpeaks: store.get('enterSpeaks', true),
+    // Enter: 'show' (Show big), 'speak' or 'newline'. Older versions stored enterSpeaks.
+    enterAction: store.get('enterAction', store.get('enterSpeaks', true) ? 'show' : 'newline'),
     history: store.get('history', []),
     editing: false,
   };
@@ -489,6 +490,14 @@
     $('text').blur(); // the keyboard would cover the big text; it comes back on close
     showBig($('text').value);
   };
+  // Enter opens Show big; on close the keyboard returns with the text selected, ready to replace.
+  let selectAfterBig = false;
+  function openBigFromBox() {
+    if (!$('text').value.trim()) return;
+    refocusAfterBig = true; selectAfterBig = true;
+    $('text').blur();
+    showBig($('text').value);
+  }
   function updateTools() { $('clear').disabled = !$('text').value; }
   $('text').addEventListener('input', updateTools);
   // No zooming in the app (a double tap or pinch by mistake would zoom the page).
@@ -511,10 +520,21 @@
   bigView.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinchStart = 0; });
   bigView.onclick = () => {
     if (Date.now() - lastPinch < 500) return;
-    bigView.hidden = true;
-    if (refocusAfterBig) { refocusAfterBig = false; $('text').focus(); }
+    closeBig();
   };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') bigView.hidden = true; });
+  function closeBig() {
+    bigView.hidden = true;
+    if (refocusAfterBig) {
+      refocusAfterBig = false;
+      const box = $('text');
+      box.focus();
+      if (selectAfterBig) box.setSelectionRange(0, box.value.length);
+    }
+    selectAfterBig = false;
+  }
+  $('bigSpeak').onclick = (e) => { e.stopPropagation(); speak($('bigText').textContent); };
+  $('bigClose').onclick = (e) => { e.stopPropagation(); closeBig(); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !bigView.hidden) closeBig(); });
   $('save').onclick = () => {
     const v = $('text').value.trim();
     if (!v) return;
@@ -544,26 +564,26 @@
     const now = Date.now();
     if (now - lastEnter < 400) return; // already handled by an earlier event
     lastEnter = now;
-    speakBox();
+    if (state.enterAction === 'show') openBigFromBox(); else speakBox();
   };
   const isBreak = (e) => e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph' || (e.data || '').includes('\n');
   $('text').addEventListener('keydown', (e) => {
     shiftHeld = e.shiftKey;
-    if (e.key === 'Enter' && !e.shiftKey && state.enterSpeaks && !e.isComposing && e.keyCode !== 229) {
+    if (e.key === 'Enter' && !e.shiftKey && state.enterAction !== 'newline' && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       enterSpeak();
     }
   });
   $('text').addEventListener('keyup', (e) => { shiftHeld = e.shiftKey; });
   $('text').addEventListener('beforeinput', (e) => {
-    if (state.enterSpeaks && !shiftHeld && isBreak(e) && e.cancelable) {
+    if (state.enterAction !== 'newline' && !shiftHeld && isBreak(e) && e.cancelable) {
       e.preventDefault();
       enterSpeak();
     }
   });
   $('text').addEventListener('input', (e) => {
     // Last resort: a line break got in anyway. Take it out again and speak.
-    if (!state.enterSpeaks || shiftHeld || !isBreak(e)) return;
+    if (state.enterAction === 'newline' || shiftHeld || !isBreak(e)) return;
     const box = $('text'), at = box.selectionStart;
     if (box.value[at - 1] === '\n') {
       box.value = box.value.slice(0, at - 1) + box.value.slice(at);
@@ -571,7 +591,7 @@
     }
     enterSpeak();
   });
-  function setEnterHint() { $('text').enterKeyHint = state.enterSpeaks ? 'send' : 'enter'; }
+  function setEnterHint() { $('text').enterKeyHint = { show: 'done', speak: 'send', newline: 'enter' }[state.enterAction]; }
   setEnterHint();
   $('settingsBtn').onclick = () => {
     const s = $('settings');
@@ -593,10 +613,12 @@
   };
   $('speed').value = state.speed;
   $('speed').oninput = (e) => { state.speed = Number(e.target.value); store.set('speed', state.speed); };
-  for (const k of ['speakEmoji', 'autoTone', 'enterSpeaks']) {
+  for (const k of ['speakEmoji', 'autoTone']) {
     $(k).checked = state[k];
-    $(k).onchange = (e) => { state[k] = e.target.checked; store.set(k, state[k]); setEnterHint(); };
+    $(k).onchange = (e) => { state[k] = e.target.checked; store.set(k, state[k]); };
   }
+  $('enterAction').value = state.enterAction;
+  $('enterAction').onchange = (e) => { state.enterAction = e.target.value; store.set('enterAction', state.enterAction); setEnterHint(); };
 
   // ---------- start ----------
   renderEmojiBar();
