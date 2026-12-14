@@ -89,6 +89,13 @@ function shapeText(text, tone) {
   return t;
 }
 
+const words = (s) => (s.toLowerCase().match(/[\p{L}']+/gu) || []).map((w) => w.replace(/'/g, ''));
+function repeats(emojiText, before) {
+  const have = new Set(words(before));
+  const need = words(emojiText);
+  return need.length > 0 && need.every((w) => have.has(w));
+}
+
 // Build the list of utterances to speak.
 // Returns [{ text, tone, pitch, rate, volume }]
 function plan(text, opts) {
@@ -104,6 +111,9 @@ function plan(text, opts) {
         const prev = segs[segs.length - 1];
         if (prev && prev.kind === 'text' && !prev.toneSet) { prev.tone = p.tone; prev.toneSet = true; }
       }
+      // Skip an emoji that only repeats the words right before it ("I love you ❤️").
+      const prev = segs[segs.length - 1];
+      if (prev && prev.kind === 'text' && repeats(p.text, prev.text)) continue;
       segs.push({ kind: 'emoji', text: p.text, tone: autoTone && p.tone ? p.tone : null });
     } else {
       for (const s of sentences(p.text)) segs.push({ kind: 'text', text: s, tone: null });
@@ -131,4 +141,4 @@ function plan(text, opts) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { plan, tokenize, sentences, shapeText, TONES, lookupEmoji };
+if (typeof module !== 'undefined') module.exports = { plan, repeats, tokenize, sentences, shapeText, TONES, lookupEmoji };

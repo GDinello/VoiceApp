@@ -140,8 +140,6 @@ textarea {
   font-size: 1rem;
 }
 .phrase:active { background: var(--chip); }
-.phrases.editing .phrase { border-style: dashed; border-color: #dc2626; position: relative; padding-right: 30px; }
-.phrases.editing .phrase::after { content: "✕"; position: absolute; right: 10px; top: 8px; color: #dc2626; }
 
 .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .history li { display: flex; gap: 6px; }
@@ -168,3 +166,27 @@ textarea {
   overflow-wrap: anywhere;
 }
 [hidden] { display: none !important; }
+
+.lang-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  padding: 4px; border-radius: 16px; background: var(--chip);
+}
+.lang-switch button {
+  min-height: 48px; border: 0; border-radius: 12px; background: transparent;
+  font-weight: 600; font-size: 1.05rem;
+}
+.lang-switch button[aria-checked="true"] { background: var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+
+.phrases.editing { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.phrase-edit { display: flex; gap: 6px; align-items: stretch; }
+.phrase-edit textarea {
+  flex: 1; min-height: 52px; font-size: 1rem; padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); resize: none; overflow: hidden;
+}
+.phrase-edit textarea:focus { outline: 2px solid var(--tone); border-color: transparent; }
+.phrase-edit .mini {
+  width: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 1.1rem;
+}
+.phrase-edit .mini:disabled { opacity: .35; }
+.phrase-edit .del { color: #dc2626; }
+.add-phrase { border-style: dashed; }

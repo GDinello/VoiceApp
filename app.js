@@ -8,9 +8,9 @@
       language: 'Language', voice: 'Voice', speed: 'Speed', speakEmoji: 'Say emoji out loud',
       autoTone: 'Emoji set the tone (😡 sounds angry)', enterSpeaks: 'Enter key speaks',
       placeholder: 'Type what you want to say…', speak: 'Speak', stop: 'Stop', show: 'Show big',
-      save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done',
+      save: 'Save phrase', clear: 'Clear', phrases: 'Quick phrases', edit: 'Edit', done: 'Done', addPhrase: 'Add phrase',
       recent: 'Recent', clearHistory: 'Clear', tapClose: 'Tap to close', autoVoice: 'Automatic',
-      noVoices: 'No voices found for this language. On Android install one in Settings › Text-to-speech; on iPhone in Settings › Accessibility › Spoken Content › Voices.',
+      noVoices: 'No voices found for this language. On Android install one in Settings › Text-to-speech; on iPhone in Settings › General › Read & Speak › Voices.',
       noSpeech: 'This browser cannot speak. Try Chrome, Safari or Edge.',
       tones: { colloquial: 'Colloquial', ironic: 'Ironic', sad: 'Sad', loving: 'Loving', angry: 'Angry' },
       defaults: [
@@ -24,9 +24,9 @@
       language: 'Sprache', voice: 'Stimme', speed: 'Tempo', speakEmoji: 'Emojis vorlesen',
       autoTone: 'Emojis bestimmen den Ton (😡 klingt wütend)', enterSpeaks: 'Enter-Taste spricht',
       placeholder: 'Schreib, was du sagen willst…', speak: 'Sprechen', stop: 'Stopp', show: 'Groß zeigen',
-      save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig',
+      save: 'Satz speichern', clear: 'Löschen', phrases: 'Schnelle Sätze', edit: 'Bearbeiten', done: 'Fertig', addPhrase: 'Satz hinzufügen',
       recent: 'Zuletzt', clearHistory: 'Leeren', tapClose: 'Tippen zum Schließen', autoVoice: 'Automatisch',
-      noVoices: 'Keine Stimme für diese Sprache gefunden. Android: Einstellungen › Sprachausgabe; iPhone: Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen.',
+      noVoices: 'Keine Stimme für diese Sprache gefunden. Android: Einstellungen › Sprachausgabe; iPhone: Einstellungen › Allgemein › Vorlesen & Sprechen › Stimmen.',
       noSpeech: 'Dieser Browser kann nicht sprechen. Versuch Chrome, Safari oder Edge.',
       tones: { colloquial: 'Locker', ironic: 'Ironisch', sad: 'Traurig', loving: 'Liebevoll', angry: 'Wütend' },
       defaults: [
@@ -47,7 +47,7 @@
   };
   const state = {
     lang: store.get('lang', (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en'),
-    voiceURI: store.get('voiceURI', ''),
+    voiceURI: '',
     speed: store.get('speed', 1),
     tone: store.get('tone', 'colloquial'),
     speakEmoji: store.get('speakEmoji', true),
@@ -60,6 +60,7 @@
   const getPhrases = () => store.get(phrasesKey(), UI[state.lang].defaults);
   const setPhrases = (p) => store.set(phrasesKey(), p);
   const t = (k) => UI[state.lang][k];
+  state.voiceURI = store.get('voiceURI.' + state.lang, '');
 
   // ---------- voices ----------
   let voices = [];
@@ -118,14 +119,16 @@
 
   // ---------- speaking ----------
   let speakingRun = 0;
-  function speak(text) {
+  // Quick phrases: emoji are just labels unless the phrase is only emoji.
+  function speak(text, { phrase = false } = {}) {
     text = (text || '').trim();
     if (!text) return;
     if (!synth) { alertBox(t('noSpeech')); return; }
     const run = ++speakingRun;
     synth.cancel();
     const parts = plan(text, {
-      tone: state.tone, lang: state.lang, speakEmoji: state.speakEmoji,
+      tone: state.tone, lang: state.lang,
+      speakEmoji: state.speakEmoji && !(phrase && /[\p{L}\p{N}]/u.test(text)),
       autoTone: state.autoTone, speed: Number(state.speed),
     });
     if (!parts.length) return;
@@ -190,18 +193,50 @@
     const box = $('phrases');
     box.innerHTML = '';
     box.classList.toggle('editing', state.editing);
-    getPhrases().forEach((p, idx) => {
-      const b = document.createElement('button');
-      b.className = 'phrase';
-      b.textContent = p;
-      if (state.editing) {
-        b.setAttribute('aria-label', 'Remove: ' + p);
-        b.onclick = () => { const list = getPhrases(); list.splice(idx, 1); setPhrases(list); renderPhrases(); };
-      } else {
-        b.onclick = () => speak(p);
-      }
-      box.appendChild(b);
-    });
+    const list = getPhrases();
+    if (state.editing) {
+      list.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'phrase-edit';
+        const input = document.createElement('textarea');
+        input.rows = 1;
+        input.value = p;
+        input.lang = $('text').lang;
+        input.setAttribute('aria-label', t('phrases') + ' ' + (idx + 1));
+        const fit = () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 2 + 'px'; };
+        input.oninput = () => { const l = getPhrases(); l[idx] = input.value; setPhrases(l); fit(); };
+        requestAnimationFrame(fit);
+        input.onblur = () => {
+          const l = getPhrases();
+          if (!input.value.trim()) { l.splice(idx, 1); setPhrases(l); renderPhrases(); }
+        };
+        const up = document.createElement('button');
+        up.className = 'mini'; up.textContent = '↑'; up.setAttribute('aria-label', 'Move up');
+        up.disabled = idx === 0;
+        up.onclick = () => { const l = getPhrases(); [l[idx - 1], l[idx]] = [l[idx], l[idx - 1]]; setPhrases(l); renderPhrases(); };
+        const del = document.createElement('button');
+        del.className = 'mini del'; del.textContent = '✕'; del.setAttribute('aria-label', 'Delete');
+        del.onclick = () => { const l = getPhrases(); l.splice(idx, 1); setPhrases(l); renderPhrases(); };
+        row.append(input, up, del);
+        box.appendChild(row);
+      });
+      const add = document.createElement('button');
+      add.className = 'btn ghost add-phrase';
+      add.textContent = '＋ ' + t('addPhrase');
+      add.onclick = () => {
+        const l = getPhrases(); l.push(''); setPhrases(l); renderPhrases();
+        const inputs = box.querySelectorAll('textarea'); inputs[inputs.length - 1].focus();
+      };
+      box.appendChild(add);
+    } else {
+      list.filter((p) => p.trim()).forEach((p) => {
+        const b = document.createElement('button');
+        b.className = 'phrase';
+        b.textContent = p;
+        b.onclick = () => speak(p, { phrase: true });
+        box.appendChild(b);
+      });
+    }
     $('editPhrases').textContent = state.editing ? t('done') : t('edit');
   }
 
@@ -226,7 +261,11 @@
     document.documentElement.lang = state.lang;
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
-    $('lang').value = state.lang;
+    document.querySelectorAll('#langSwitch button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === state.lang)));
+    // Tell the browser and keyboard which language is being typed (spellcheck / autocorrect follow where supported).
+    const box = $('text');
+    box.lang = state.lang === 'de' ? 'de-DE' : 'en-US';
+    box.spellcheck = false; box.spellcheck = true; // re-run spellcheck in the new language
     renderVoices(); renderTones(); renderPhrases();
   }
 
@@ -282,9 +321,17 @@
     s.hidden = !s.hidden;
     $('settingsBtn').setAttribute('aria-expanded', String(!s.hidden));
   };
-  $('lang').onchange = (e) => { state.lang = e.target.value; store.set('lang', state.lang); state.voiceURI = ''; store.set('voiceURI', ''); applyLang(); };
+  function setLang(lang) {
+    state.lang = lang;
+    store.set('lang', lang);
+    state.voiceURI = store.get('voiceURI.' + lang, '');
+    state.editing = false;
+    applyLang();
+    $('text').focus();
+  }
+  document.querySelectorAll('#langSwitch button').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
   $('voice').onchange = (e) => {
-    state.voiceURI = e.target.value; store.set('voiceURI', state.voiceURI);
+    state.voiceURI = e.target.value; store.set('voiceURI.' + state.lang, state.voiceURI);
     speak(state.lang === 'de' ? 'Hallo, so klinge ich.' : 'Hi, this is how I sound.');
   };
   $('speed').value = state.speed;
